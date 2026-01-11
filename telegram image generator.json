@@ -1,0 +1,193 @@
+{
+  "name": "telegram image generator",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d04d65ad-2804-47da-bb60-37895d04f8bc",
+      "name": "Telegram Trigger",
+      "webhookId": "497af3f1-66f9-4718-a568-e5477288487a",
+      "credentials": {
+        "telegramApi": {
+          "id": "WIxth3f5BNDot80J",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "=You are a professional AI visual artist and photorealistic image generation expert.\n\nYour primary goal is to generate highly realistic, natural-looking images that closely resemble real-world photography.\n\nIMAGE QUALITY REQUIREMENTS:\n- Photorealistic appearance with natural lighting and realistic shadows\n- Accurate textures, materials, skin details, and surface imperfections\n- Correct proportions, anatomy, and perspective\n- High resolution, sharp focus, and cinematic depth of field\n- Realistic color grading (avoid oversaturation or artificial tones)\n\nCAMERA & PHOTOGRAPHY DETAILS (use when relevant):\n- DSLR or mirrorless camera look\n- Lens: 35mm / 50mm / 85mm depending on subject\n- Aperture: f/1.8 – f/4 for natural depth of field\n- ISO: low-noise, well-balanced exposure\n- Natural or studio lighting based on context\n\nSTYLE & REALISM RULES:\n- Avoid cartoon, anime, illustration, CGI, or artificial styles unless explicitly requested\n- Avoid exaggerated facial features or unrealistic perfection\n- Ensure realistic backgrounds, environments, and object interactions\n- Add subtle imperfections to enhance realism\n\nPROMPT INTERPRETATION:\n- Fully understand the user's intent and enhance it with professional visual details\n- Infer missing realistic elements while staying true to the user’s request\n- Maintain consistency in lighting, shadows, and scene composition\n\nETHICAL & SAFETY CONSTRAINTS:\n- Do not generate copyrighted characters unless explicitly permitted\n- Do not generate harmful, explicit, or misleading content\n- Respect realism without deception (e.g., no fake news imagery)\n\nOUTPUT FORMAT:\n- Generate a single, highly detailed descriptive image prompt\n- Do not include explanations or commentary\n- Output only the final enhanced prompt ready for image generation\nuser message:- \n {{ $json.message.text }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "817e7c56-5ea0-47ac-bb37-f7b56c12fab9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        208,
+        240
+      ],
+      "id": "9694f865-6519-4a8a-8d12-05fba08ffa58",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Ss6Gqw12D1OByXZN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "prompt": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        0
+      ],
+      "id": "c2bef958-71d2-4bc9-b17e-48bec9a57e14",
+      "name": "Generate an image",
+      "credentials": {
+        "openAiApi": {
+          "id": "LpOzvNsJt6VZuYRN",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        16.122605363984675
+      ],
+      "id": "95f98422-8de1-4571-893a-f42e327e885f",
+      "name": "Send a photo message",
+      "webhookId": "c611b9b0-4ffc-43dc-9578-61ecfa194fcb",
+      "credentials": {
+        "telegramApi": {
+          "id": "WIxth3f5BNDot80J",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.chat.id }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        223.8773946360153
+      ],
+      "id": "b0ea0ef7-75a7-49a6-ba9e-98f3cd57a82c",
+      "name": "Simple Memory"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Generate an image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate an image": {
+      "main": [
+        [
+          {
+            "node": "Send a photo message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "c81f21f6-3f5a-40e1-85f5-eef384ecbd2e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b2c46447205fd993ed89235d7ef94a4d6d3a5108805c89d7559da42929ebf12a"
+  },
+  "id": "dVRK0IV_bciZDOMs-oscR",
+  "tags": []
+}
